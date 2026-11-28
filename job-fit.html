@@ -845,7 +845,10 @@ ${resumeText.slice(0, MAX_CHARS)}
       setStatus("Loaded " + file.name + ". Check the text, then press Compare.");
     } catch (e) {
       console.error("Fit Check file read failed:", e, e && e.cause);
-      if (e && e.kind === "claude") setStatus(ERRORS[e.cause && e.cause.code] || ERRORS.upstream_error, true);
+      if (e && (e.name === "NotReadableError" || e.name === "NotFoundError"))
+        setStatus("Your computer didn't let the app read this file. Copy it to your Downloads folder (if it's in iCloud, OneDrive or Dropbox, make sure it's downloaded), then upload that copy.", true, false,
+          "On a Mac with the Claude app: System Settings → Privacy & Security → Files & Folders → Claude → allow Downloads/Documents, then restart Claude.");
+      else if (e && e.kind === "claude") setStatus(ERRORS[e.cause && e.cause.code] || ERRORS.upstream_error, true);
       else setStatus(FILE_ERRORS[e && e.kind] || "Couldn't read that file. Paste the text instead.", true, false,
         e && e.kind === "corrupt" || !(e && e.kind) ? "Details: " + (describe(e && e.cause) || describe(e) || "unknown") : "");
     } finally {

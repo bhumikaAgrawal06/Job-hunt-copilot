@@ -181,6 +181,7 @@ details.q ul { margin: 0; padding-left: 18px; }
         <p>Compare a resume against a job description, with Claude as your reviewer.</p>
       </div>
     </div>
+    <button class="btn" id="installBtn" type="button" hidden>Install as app</button>
   </header>
 
   <div class="layout">
@@ -695,5 +696,34 @@ ${resumeText.slice(0, MAX_CHARS)}
     if (!s) setStatus("Open Fit Check in claude.ai to run comparisons with Claude.");
   });
   initDb();
+
+  // ---------- Desktop app ----------
+  function drawIcon() {
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.fillStyle = "#0c6b6b";
+    g.beginPath(); g.roundRect(16, 16, 224, 224, 52); g.fill();
+    g.strokeStyle = "#ffffff"; g.lineWidth = 26; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(70, 134); g.lineTo(112, 176); g.lineTo(190, 86); g.stroke();
+    return c.toDataURL("image/png");
+  }
+  use("desktop").then(async (d) => {
+    if (!d) return;
+    if (d.window) {
+      // Running in its own app window.
+      d.app.dock.setIcon(drawIcon()).catch(() => {});
+      d.window.setOptions({ width: 1200, height: 880 }).catch(() => {});
+      return;
+    }
+    const state = await d.install.state().catch(() => "unavailable");
+    if (state !== "available") return;
+    const btn = $("#installBtn");
+    btn.hidden = false;
+    btn.onclick = async () => {
+      const res = await d.install.request().catch(() => "failed");
+      if (res === "installed") btn.hidden = true;
+      else if (res === "failed" || res === "unavailable") setStatus("Couldn't install. Use Install as app in this page's menu instead.", true);
+    };
+  });
 })();
 </script>

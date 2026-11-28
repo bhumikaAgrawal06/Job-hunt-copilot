@@ -1,0 +1,699 @@
+<title>Fit Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: history rail on the left, a two-column input sheet on top, the report card below. Stacks to one column on phones. */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --ink: #141a26;
+  --muted: #586174;
+  --line: #d9dee6;
+  --accent: #0c6b6b;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefee;
+  --ok: #1d7f49;   --ok-soft: #e1f3e8;
+  --warn: #a8670f; --warn-soft: #fbefd9;
+  --bad: #b83a26;  --bad-soft: #fbe5e0;
+  --focus: #0c6b6b;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1217; --surface: #171b22; --surface-2: #1e232c; --ink: #e6e9ef; --muted: #9aa3b5; --line: #2a303b;
+    --accent: #3cb5ac; --accent-ink: #06201f; --accent-soft: #143331;
+    --ok: #52c78a; --ok-soft: #15301f; --warn: #e3a94c; --warn-soft: #33270f; --bad: #f07d68; --bad-soft: #3a1b15;
+    --focus: #3cb5ac; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1217; --surface: #171b22; --surface-2: #1e232c; --ink: #e6e9ef; --muted: #9aa3b5; --line: #2a303b;
+  --accent: #3cb5ac; --accent-ink: #06201f; --accent-soft: #143331;
+  --ok: #52c78a; --ok-soft: #15301f; --warn: #e3a94c; --warn-soft: #33270f; --bad: #f07d68; --bad-soft: #3a1b15;
+  --focus: #3cb5ac; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 24px; }
+.brand p { margin: 0; color: var(--muted); font-size: 13px; }
+.mark { width: 34px; height: 34px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; flex: none; }
+.mark svg { width: 20px; height: 20px; }
+
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } .rail { order: 2; } }
+
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.ghost:hover:not(:disabled) { color: var(--ink); border-color: var(--line); }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+
+/* History rail */
+.rail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.rail-head { display: flex; justify-content: space-between; align-items: center; }
+.rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow-y: auto; }
+.hist { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+.hist:hover { background: var(--surface-2); }
+.hist.active { border-color: var(--accent); background: var(--accent-soft); }
+.hist .sc { font-family: var(--f-mono); font-weight: 600; font-size: 14px; text-align: center; border-radius: 6px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.hist .t { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist .m { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist .del { opacity: 0.6; }
+.hist .del.confirm { color: var(--bad); border-color: var(--bad); opacity: 1; }
+.rail-empty { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* Input sheet */
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 680px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; }
+textarea { width: 100%; min-height: 220px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg); line-height: 1.45; font-size: 14px; }
+textarea.drag { border-color: var(--accent); background: var(--accent-soft); }
+input[type=text] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--bg); }
+.count { font-family: var(--f-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 680px) { .meta { grid-template-columns: minmax(0, 1fr); } }
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.status { font-size: 14px; color: var(--muted); min-width: 0; }
+.status.err { color: var(--bad); }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Report */
+.report { margin-top: 20px; display: flex; flex-direction: column; gap: 16px; }
+.report-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.report-head h2 { font-size: 20px; }
+.tag-example { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); padding: 3px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 3px; }
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 20px; align-items: center; }
+@media (max-width: 560px) { .summary { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
+.ring { position: relative; width: 132px; height: 132px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .num b { font-family: var(--f-display); font-size: 38px; line-height: 1; display: block; font-variant-numeric: tabular-nums; }
+.ring .num span { font-size: 12px; color: var(--muted); }
+.verdict { font-family: var(--f-display); font-size: 22px; margin: 0 0 6px; }
+.summary p { margin: 0; max-width: 68ch; }
+.tally { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.matched { background: var(--ok-soft); color: var(--ok); }
+.pill.partial { background: var(--warn-soft); color: var(--warn); }
+.pill.missing { background: var(--bad-soft); color: var(--bad); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 14px; cursor: pointer; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 620px; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; }
+tr:last-child td { border-bottom: none; }
+td.req { font-weight: 500; width: 34%; }
+td.kind { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+td.ev { color: var(--muted); }
+td.ev q { font-style: italic; color: var(--ink); }
+
+@media (max-width: 600px) {
+  table { min-width: 0; }
+  thead { display: none; }
+  tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  tr:last-child { border-bottom: none; }
+  td { padding: 0; border: none; }
+  td.req { width: auto; }
+  td.ev { grid-column: 1 / -1; font-size: 13px; }
+}
+.cards { display: grid; gap: 12px; }
+.rw { border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 8px; }
+.rw .old { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--bad); font-size: 14px; }
+.rw .new { font-weight: 500; }
+.rw .why { font-size: 13px; color: var(--muted); }
+.rw-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kw { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.kw span { font-family: var(--f-mono); font-size: 12px; background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 6px; }
+.sub { font-family: var(--f-display); font-size: 16px; margin: 18px 0 6px; }
+
+details.q { border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; }
+details.q + details.q { margin-top: 8px; }
+details.q summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+details.q summary::-webkit-details-marker { display: none; }
+details.q summary::before { content: "+"; font-family: var(--f-mono); color: var(--accent); }
+details.q[open] summary::before { content: "−"; }
+details.q .body { padding: 0 0 14px 22px; display: grid; gap: 8px; }
+details.q .why { font-size: 13px; color: var(--muted); }
+details.q ul { margin: 0; padding-left: 18px; }
+
+.empty-note { color: var(--muted); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } .ring circle { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l4.5 4.5L20 6"/></svg>
+      </div>
+      <div>
+        <h1>Fit Check</h1>
+        <p>Compare a resume against a job description, with Claude as your reviewer.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail" id="rail" aria-label="Saved comparisons">
+      <div class="rail-head">
+        <span class="label">Saved</span>
+        <button class="btn small ghost" id="newBtn" type="button">New</button>
+      </div>
+      <ul class="rail-list" id="histList"></ul>
+      <p class="rail-empty" id="histEmpty">Comparisons you save appear here. Only you can see them.</p>
+    </aside>
+
+    <main style="min-width:0">
+      <form class="sheet" id="form" autocomplete="off">
+        <div class="cols">
+          <div class="field">
+            <div class="field-head">
+              <label class="label" for="jd">Job description</label>
+              <span class="count" id="jdCount">0 words</span>
+            </div>
+            <textarea id="jd" placeholder="Paste the full job posting: responsibilities, requirements, nice-to-haves."></textarea>
+          </div>
+          <div class="field">
+            <div class="field-head">
+              <label class="label" for="resume">Resume</label>
+              <span style="display:flex;gap:8px;align-items:center">
+                <span class="count" id="resumeCount">0 words</span>
+                <button class="btn small" id="uploadBtn" type="button">Upload PDF</button>
+                <input type="file" id="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+              </span>
+            </div>
+            <textarea id="resume" placeholder="Paste your resume text, or upload or drop a PDF here."></textarea>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="field">
+            <label class="label" for="role">Role (optional)</label>
+            <input type="text" id="role" placeholder="e.g. Senior Data Analyst">
+          </div>
+          <div class="field">
+            <label class="label" for="company">Company (optional)</label>
+            <input type="text" id="company" placeholder="e.g. Northwind Logistics">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="compareBtn" type="submit" disabled>Compare</button>
+          <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+          <button class="btn ghost" id="exampleBtn" type="button">Load example</button>
+          <span class="status" id="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+
+      <section class="report" id="report" aria-live="polite"></section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const use = (name) => (window.claude && typeof window.claude.use === "function")
+    ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+  const MAX_CHARS = 40000;
+  const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+
+  // ---------- Example (fictional) ----------
+  const EXAMPLE = {
+    role: "Product Analyst", company: "Harbor Health (example)",
+    jd: "Product Analyst — Harbor Health\n\nYou will partner with product managers to measure feature adoption and run experiments.\n\nRequirements:\n- 2+ years in product or data analytics\n- Advanced SQL; experience with dbt or similar\n- A/B test design and analysis\n- Dashboarding in Looker or Tableau\n- Clear written communication with non-technical stakeholders\n\nNice to have:\n- Python (pandas)\n- Healthcare or regulated-industry experience",
+    resume: "Priya Example\nData Analyst, Meridian Retail (2022–present)\n- Built weekly sales dashboards in Tableau used by 40 store managers\n- Wrote SQL pipelines to clean POS data, cutting report prep time by 60%\n- Analyzed a loyalty-program pilot and presented findings to leadership\n\nSkills: SQL, Tableau, Excel, basic Python\nEducation: B.Sc. Statistics",
+    result: {
+      score: 68,
+      summary: "Strong on SQL and dashboarding, with real stakeholder-facing work. The main gaps are formal A/B testing and any product (not sales) analytics framing. Reframing the loyalty pilot as an experiment would close part of that gap.",
+      requirements: [
+        { requirement: "2+ years in product or data analytics", category: "must", status: "matched", evidence: "Data Analyst, Meridian Retail (2022–present)" },
+        { requirement: "Advanced SQL", category: "must", status: "matched", evidence: "Wrote SQL pipelines to clean POS data, cutting report prep time by 60%" },
+        { requirement: "dbt or similar transformation tool", category: "must", status: "missing", evidence: "" },
+        { requirement: "A/B test design and analysis", category: "must", status: "partial", evidence: "Analyzed a loyalty-program pilot" },
+        { requirement: "Dashboarding in Looker or Tableau", category: "must", status: "matched", evidence: "Built weekly sales dashboards in Tableau used by 40 store managers" },
+        { requirement: "Communicating with non-technical stakeholders", category: "must", status: "matched", evidence: "presented findings to leadership" },
+        { requirement: "Python (pandas)", category: "nice", status: "partial", evidence: "basic Python" },
+        { requirement: "Healthcare or regulated-industry experience", category: "nice", status: "missing", evidence: "" }
+      ],
+      rewrites: [
+        { original: "Analyzed a loyalty-program pilot and presented findings to leadership", suggested: "Designed the measurement plan for a loyalty-program pilot (test vs. control stores) and presented a lift analysis that informed the national rollout decision", why: "Turns a generic analysis into experiment design, which is the JD's biggest partial match." },
+        { original: "Wrote SQL pipelines to clean POS data, cutting report prep time by 60%", suggested: "Built modular SQL transformation pipelines for POS data (staging → marts), cutting report prep time by 60%", why: "Signals dbt-style modeling even without the tool name." }
+      ],
+      keywordsToAdd: ["A/B testing", "experiment design", "feature adoption", "dbt", "product metrics"],
+      interview: [
+        { question: "Walk me through how you would design an A/B test for a new onboarding flow.", why_asked: "A/B testing is a must-have and only partially shown.", talking_points: ["Hypothesis and primary metric", "Sample size and test duration", "Guardrail metrics", "Tie back to the loyalty pilot"] },
+        { question: "Have you used dbt? How do you keep SQL transformations maintainable?", why_asked: "dbt is listed and missing from the resume.", talking_points: ["Layered staging and mart queries", "Testing and documentation habits", "Willingness to ramp quickly on dbt"] }
+      ]
+    }
+  };
+
+  // ---------- State ----------
+  let sample = null, db = null, coll = null;
+  let current = null;           // { id, role, company, jd, resume, result, createdAt, example }
+  let saved = [];
+  let ctl = null, timer = null;
+
+  const jd = $("#jd"), resume = $("#resume"), role = $("#role"), company = $("#company");
+  const compareBtn = $("#compareBtn"), stopBtn = $("#stopBtn"), statusEl = $("#status");
+
+  // ---------- Small helpers ----------
+  const words = (s) => (s.trim().match(/\S+/g) || []).length;
+  function updateCounts() {
+    $("#jdCount").textContent = words(jd.value) + " words";
+    $("#resumeCount").textContent = words(resume.value) + " words";
+    compareBtn.disabled = !(jd.value.trim() && resume.value.trim()) || !!ctl;
+  }
+  function setStatus(msg, isErr, busy) {
+    statusEl.textContent = "";
+    statusEl.classList.toggle("err", !!isErr);
+    if (busy) statusEl.append(el("span", "spinner"));
+    statusEl.append(document.createTextNode(msg || ""));
+  }
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+  function verdict(score) {
+    if (score >= 80) return "Strong fit";
+    if (score >= 60) return "Good fit";
+    if (score >= 40) return "Stretch";
+    return "Long shot";
+  }
+  function scoreColor(score) { return score >= 70 ? "ok" : score >= 45 ? "warn" : "bad"; }
+  async function copyText(text, btn) {
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+    catch { btn.textContent = "Select and copy"; }
+    setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+  }
+
+  // ---------- Normalize model output ----------
+  const str = (v) => (v == null ? "" : String(v)).trim();
+  function normalize(r) {
+    r = (r && typeof r === "object") ? r : {};
+    const arr = (v) => Array.isArray(v) ? v : [];
+    const status = (s) => ["matched", "partial", "missing"].includes(s) ? s : "missing";
+    return {
+      score: Math.max(0, Math.min(100, Math.round(Number(r.score) || 0))),
+      summary: str(r.summary),
+      requirements: arr(r.requirements).map((x) => ({
+        requirement: str(x && x.requirement), category: (x && x.category) === "nice" ? "nice" : "must",
+        status: status(str(x && x.status).toLowerCase()), evidence: str(x && x.evidence)
+      })).filter((x) => x.requirement),
+      rewrites: arr(r.rewrites).map((x) => ({ original: str(x && x.original), suggested: str(x && x.suggested), why: str(x && x.why) })).filter((x) => x.suggested),
+      keywordsToAdd: arr(r.keywordsToAdd).map(str).filter(Boolean),
+      interview: arr(r.interview).map((x) => ({
+        question: str(x && x.question), why_asked: str(x && x.why_asked),
+        talking_points: arr(x && x.talking_points).map(str).filter(Boolean)
+      })).filter((x) => x.question)
+    };
+  }
+
+  // ---------- Prompt ----------
+  function buildPrompt(jdText, resumeText) {
+    return `You are an experienced technical recruiter and career coach. Compare the RESUME against the JOB DESCRIPTION.
+
+Rules:
+- Extract 6 to 15 distinct requirements from the job description. Mark each "must" (required) or "nice" (preferred / nice to have).
+- For each, set status to "matched", "partial" or "missing", judged only from what the resume actually says.
+- "evidence" must be a short verbatim quote from the resume that supports the status, or "" when missing. Never invent experience.
+- score: 0-100 overall fit, weighting must-haves about 3x nice-to-haves.
+- summary: 2-3 plain sentences on the overall fit and the biggest gaps.
+- rewrites: 3 to 6 edits of existing resume bullets that honestly surface relevant experience for this job. Keep "original" verbatim from the resume. Do not add claims the resume does not support.
+- keywordsToAdd: up to 10 job-description terms (for ATS) missing from the resume that the candidate could truthfully add.
+- interview: 4 to 7 likely interview questions, focused on gaps and partial matches, each with 2-4 talking points.
+
+Reply with only one JSON object in exactly this shape:
+{"score": 72, "summary": "...", "requirements": [{"requirement": "...", "category": "must", "status": "matched", "evidence": "..."}], "rewrites": [{"original": "...", "suggested": "...", "why": "..."}], "keywordsToAdd": ["..."], "interview": [{"question": "...", "why_asked": "...", "talking_points": ["..."]}]}
+
+<job_description>
+${jdText.slice(0, MAX_CHARS)}
+</job_description>
+
+<resume>
+${resumeText.slice(0, MAX_CHARS)}
+</resume>`;
+  }
+
+  const ERRORS = {
+    not_granted: "Fit Check needs your permission to use Claude. Allow it in the prompt, or reload the page to be asked again.",
+    sampling_disabled: "Claude isn't available for this account.",
+    rate_limited: "You've hit a usage limit. Wait a little, then press Compare again.",
+    session_expired: "Your session expired. Sign in to Claude again, then retry.",
+    prompt_too_large: "The texts are too long. Trim the job description or resume and try again.",
+    invalid_json: "Claude's reply couldn't be read. Press Compare to try again.",
+    refused: "Claude declined to analyze this text. Check the inputs and try again.",
+    empty_completion: "Claude returned nothing. Try again, or shorten the inputs.",
+    upstream_error: "The connection to Claude dropped. Press Compare to try again."
+  };
+
+  // ---------- Compare ----------
+  async function compare() {
+    if (!sample) {
+      setStatus("Claude isn't reachable here. Open Fit Check in claude.ai to run a comparison.", true);
+      return;
+    }
+    ctl = new AbortController();
+    compareBtn.disabled = true; stopBtn.hidden = false;
+    const started = Date.now();
+    setStatus("Claude is reading both documents…", false, true);
+    timer = setInterval(() => {
+      setStatus(`Claude is reviewing the fit… ${Math.round((Date.now() - started) / 1000)}s`, false, true);
+    }, 1000);
+    const inputs = { role: role.value.trim(), company: company.value.trim(), jd: jd.value, resume: resume.value };
+    try {
+      const raw = await sample.json(buildPrompt(inputs.jd, inputs.resume), { modelTier: "complex", signal: ctl.signal });
+      const result = normalize(raw);
+      if (!result.requirements.length) throw { code: "invalid_json" };
+      current = { id: null, ...inputs, result, createdAt: Date.now(), example: false };
+      renderReport();
+      setStatus("Done. Save it to keep it in your history.");
+    } catch (e) {
+      const code = e && e.code;
+      if (code === "cancelled") setStatus("Stopped.");
+      else setStatus(ERRORS[code] || ERRORS.upstream_error, true);
+    } finally {
+      clearInterval(timer); timer = null; ctl = null;
+      stopBtn.hidden = true; updateCounts();
+    }
+  }
+
+  // ---------- Render report ----------
+  let activeTab = "req", filter = "all";
+  function renderReport() {
+    const root = $("#report");
+    root.textContent = "";
+    if (!current) return;
+    const r = current.result;
+
+    const head = el("div", "report-head");
+    const h = el("h2", null, current.role || "Untitled role");
+    if (current.company) h.append(document.createTextNode(" · " + current.company));
+    if (current.example) h.append(el("span", "tag-example", "Example"));
+    head.append(h);
+    const right = el("div", "actions");
+    if (!current.example && coll) {
+      const saveBtn = el("button", "btn", current.id ? "Saved" : "Save");
+      saveBtn.type = "button"; saveBtn.disabled = !!current.id;
+      saveBtn.onclick = () => saveCurrent(saveBtn);
+      right.append(saveBtn);
+    }
+    head.append(right);
+    root.append(head);
+
+    // Summary band
+    const sum = el("div", "summary");
+    const ring = el("div", "ring");
+    const C = 2 * Math.PI * 54;
+    const col = scoreColor(r.score);
+    ring.innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--surface-2)" stroke-width="10"/><circle cx="60" cy="60" r="54" fill="none" stroke="var(--${col})" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - r.score / 100)}"/></svg>`;
+    const num = el("div", "num"); const inner = el("div");
+    inner.append(el("b", null, String(r.score)), el("span", null, "out of 100"));
+    num.append(inner); ring.append(num);
+    const txt = el("div"); txt.style.minWidth = "0";
+    txt.append(el("p", "verdict", verdict(r.score)), el("p", null, r.summary));
+    const counts = { matched: 0, partial: 0, missing: 0 };
+    r.requirements.forEach((q) => counts[q.status]++);
+    const tally = el("div", "tally");
+    tally.append(el("span", "pill matched", counts.matched + " matched"), el("span", "pill partial", counts.partial + " partial"), el("span", "pill missing", counts.missing + " missing"));
+    txt.append(tally);
+    sum.append(ring, txt);
+    root.append(sum);
+
+    // Tabs
+    const tabs = el("div", "tabs"); tabs.setAttribute("role", "tablist");
+    const defs = [["req", `Requirements (${r.requirements.length})`], ["rw", `Resume edits (${r.rewrites.length})`], ["iv", `Interview prep (${r.interview.length})`]];
+    defs.forEach(([k, label]) => {
+      const t = el("button", "tab", label); t.type = "button"; t.setAttribute("role", "tab");
+      t.setAttribute("aria-selected", String(activeTab === k));
+      t.onclick = () => { activeTab = k; store.set("fc-tab", k); renderReport(); };
+      tabs.append(t);
+    });
+    root.append(tabs);
+    const panel = el("div", "panel"); panel.setAttribute("role", "tabpanel");
+    if (activeTab === "req") renderReq(panel, r);
+    else if (activeTab === "rw") renderRw(panel, r);
+    else renderIv(panel, r);
+    root.append(panel);
+  }
+
+  function renderReq(panel, r) {
+    const f = el("div", "filters");
+    [["all", "All"], ["must", "Must-have"], ["nice", "Nice-to-have"], ["gaps", "Gaps only"]].forEach(([k, label]) => {
+      const c = el("button", "chip", label); c.type = "button"; c.setAttribute("aria-pressed", String(filter === k));
+      c.onclick = () => { filter = k; renderReport(); };
+      f.append(c);
+    });
+    panel.append(f);
+    const rows = r.requirements.filter((q) =>
+      filter === "all" ? true : filter === "gaps" ? q.status !== "matched" : q.category === filter);
+    if (!rows.length) { panel.append(el("p", "empty-note", "Nothing in this filter.")); return; }
+    const wrap = el("div", "table-wrap"); const t = el("table");
+    const thead = el("thead"); const hr = el("tr");
+    ["Requirement", "Type", "Status", "Evidence from resume"].forEach((x) => hr.append(el("th", null, x)));
+    thead.append(hr); t.append(thead);
+    const tb = el("tbody");
+    rows.forEach((q) => {
+      const tr = el("tr");
+      tr.append(el("td", "req", q.requirement), el("td", "kind", q.category === "must" ? "MUST" : "NICE"));
+      const st = el("td"); st.append(el("span", "pill " + q.status, q.status)); tr.append(st);
+      const ev = el("td", "ev");
+      if (q.evidence) ev.append(el("q", null, q.evidence)); else ev.textContent = "Not found in resume";
+      tr.append(ev); tb.append(tr);
+    });
+    t.append(tb); wrap.append(t); panel.append(wrap);
+  }
+
+  function renderRw(panel, r) {
+    if (!r.rewrites.length) panel.append(el("p", "empty-note", "No edits suggested."));
+    const cards = el("div", "cards");
+    r.rewrites.forEach((w) => {
+      const c = el("div", "rw");
+      if (w.original) c.append(el("div", "old", w.original));
+      c.append(el("div", "new", w.suggested));
+      const foot = el("div", "rw-foot");
+      foot.append(el("span", "why", w.why));
+      const b = el("button", "btn small", "Copy"); b.type = "button";
+      b.onclick = () => copyText(w.suggested, b);
+      foot.append(b); c.append(foot); cards.append(c);
+    });
+    panel.append(cards);
+    if (r.keywordsToAdd.length) {
+      panel.append(el("h3", "sub", "Keywords to add (if true for you)"));
+      const kw = el("div", "kw");
+      r.keywordsToAdd.forEach((k) => kw.append(el("span", null, k)));
+      panel.append(kw);
+    }
+  }
+
+  function renderIv(panel, r) {
+    if (!r.interview.length) { panel.append(el("p", "empty-note", "No questions generated.")); return; }
+    r.interview.forEach((q, i) => {
+      const d = el("details", "q"); if (i === 0) d.open = true;
+      d.append(el("summary", null, q.question));
+      const body = el("div", "body");
+      if (q.why_asked) body.append(el("div", "why", "Why they'd ask: " + q.why_asked));
+      if (q.talking_points.length) {
+        const ul = el("ul"); q.talking_points.forEach((p) => ul.append(el("li", null, p))); body.append(ul);
+      }
+      d.append(body); panel.append(d);
+    });
+  }
+
+  // ---------- History (db) ----------
+  async function saveCurrent(btn) {
+    if (!coll || !current || current.example) return;
+    btn.disabled = true; btn.textContent = "Saving…";
+    const ref = coll.doc();
+    const docBody = {
+      role: current.role, company: current.company,
+      jd: current.jd.slice(0, MAX_CHARS), resume: current.resume.slice(0, MAX_CHARS),
+      result: current.result, createdAt: current.createdAt
+    };
+    try {
+      await ref.set(docBody);
+      current.id = ref.id; btn.textContent = "Saved";
+      renderHistory();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Save";
+      setStatus(e && e.code === "quota_exceeded" ? "History is full. Delete some saved comparisons, then save again." : "Couldn't save. Try again.", true);
+    }
+  }
+
+  function renderHistory() {
+    const list = $("#histList"); list.textContent = "";
+    $("#histEmpty").hidden = saved.length > 0;
+    saved.forEach((d) => {
+      const li = el("li", "hist" + (current && current.id === d.id ? " active" : ""));
+      li.tabIndex = 0;
+      const s = Number(d.result && d.result.score) || 0;
+      const sc = el("span", "sc", String(s));
+      sc.style.background = `var(--${scoreColor(s)}-soft)`; sc.style.color = `var(--${scoreColor(s)})`;
+      const mid = el("div"); mid.style.minWidth = "0";
+      mid.append(el("div", "t", d.role || "Untitled role"));
+      const date = d.createdAt ? new Date(d.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+      mid.append(el("div", "m", [d.company, date].filter(Boolean).join(" · ")));
+      const del = el("button", "btn small ghost del", "✕"); del.type = "button";
+      del.setAttribute("aria-label", "Delete saved comparison");
+      del.onclick = async (ev) => {
+        ev.stopPropagation();
+        if (!del.classList.contains("confirm")) {
+          del.classList.add("confirm"); del.textContent = "Delete?";
+          setTimeout(() => { if (del.isConnected) { del.classList.remove("confirm"); del.textContent = "✕"; } }, 3000);
+          return;
+        }
+        try { await coll.doc(d.id).delete(); if (current && current.id === d.id) current.id = null; }
+        catch { setStatus("Couldn't delete. Try again.", true); }
+      };
+      li.append(sc, mid, del);
+      const open = () => openSaved(d);
+      li.onclick = open;
+      li.onkeydown = (e) => { if (e.key === "Enter") open(); };
+      list.append(li);
+    });
+  }
+
+  function openSaved(d) {
+    jd.value = d.jd || ""; resume.value = d.resume || ""; role.value = d.role || ""; company.value = d.company || "";
+    current = { id: d.id, role: d.role || "", company: d.company || "", jd: d.jd || "", resume: d.resume || "", result: normalize(d.result), createdAt: d.createdAt, example: false };
+    updateCounts(); renderReport(); renderHistory(); setStatus("");
+  }
+
+  async function initDb() {
+    db = await use("db");
+    const user = await use("user");
+    const uid = user ? await user.id().catch(() => null) : null;
+    if (!db || !uid) {
+      $("#histEmpty").textContent = "Sign in to Claude to save comparisons.";
+      return;
+    }
+    coll = db.collection("data/users/" + uid);
+    const loading = setTimeout(() => { $("#histEmpty").textContent = "Saved comparisons can't be reached yet."; }, 10000);
+    $("#histEmpty").textContent = "Loading saved comparisons…";
+    coll.orderBy("createdAt", "desc").limit(200).onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) clearTimeout(loading);
+      saved = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      $("#histEmpty").textContent = "Comparisons you save appear here. Only you can see them.";
+      renderHistory();
+      if (current && !current.example) renderReport();
+    }, () => {
+      clearTimeout(loading);
+      $("#histEmpty").textContent = "Saved comparisons aren't available right now.";
+    });
+    if (current && !current.example) renderReport();
+  }
+
+  // ---------- File upload ----------
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = src;
+      s.onload = res; s.onerror = () => rej(new Error("load failed"));
+      document.head.appendChild(s);
+    });
+  }
+  async function pdfjs() {
+    if (!window.pdfjsLib) {
+      await loadScript(PDFJS + "pdf.min.js");
+      await loadScript(PDFJS + "pdf.worker.min.js"); // runs the parser on the main thread (no cross-origin Worker)
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
+    }
+    return window.pdfjsLib;
+  }
+  async function readPdf(file) {
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const tc = await (await doc.getPage(i)).getTextContent();
+      pages.push(tc.items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+\n/g, "\n"));
+    }
+    return pages.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  async function handleFile(file) {
+    if (!file) return;
+    setStatus("Reading " + file.name + "…", false, true);
+    try {
+      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+      const text = isPdf ? await readPdf(file) : await file.text();
+      if (!text) throw new Error("empty");
+      resume.value = text; saveDraft(); updateCounts();
+      setStatus("Loaded " + file.name + ". Check the text, then press Compare.");
+    } catch {
+      setStatus("Couldn't read text from that file. If it's a scanned PDF, paste the text instead.", true);
+    }
+  }
+
+  // ---------- Drafts (per-browser convenience) ----------
+  function saveDraft() {
+    store.set("fc-draft", JSON.stringify({ jd: jd.value, resume: resume.value, role: role.value, company: company.value }));
+  }
+  function loadDraft() {
+    try { const d = JSON.parse(store.get("fc-draft") || "null"); if (d) { jd.value = d.jd || ""; resume.value = d.resume || ""; role.value = d.role || ""; company.value = d.company || ""; } } catch {}
+  }
+
+  // ---------- Wire up ----------
+  $("#form").addEventListener("submit", (e) => { e.preventDefault(); if (!compareBtn.disabled) compare(); });
+  stopBtn.onclick = () => ctl && ctl.abort();
+  [jd, resume, role, company].forEach((n) => n.addEventListener("input", () => { updateCounts(); saveDraft(); }));
+  $("#uploadBtn").onclick = () => $("#file").click();
+  $("#file").onchange = (e) => { handleFile(e.target.files[0]); e.target.value = ""; };
+  resume.addEventListener("dragover", (e) => { e.preventDefault(); resume.classList.add("drag"); });
+  resume.addEventListener("dragleave", () => resume.classList.remove("drag"));
+  resume.addEventListener("drop", (e) => {
+    resume.classList.remove("drag");
+    if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); handleFile(e.dataTransfer.files[0]); }
+  });
+  $("#exampleBtn").onclick = () => {
+    jd.value = EXAMPLE.jd; resume.value = EXAMPLE.resume; role.value = EXAMPLE.role; company.value = EXAMPLE.company;
+    current = { id: null, role: EXAMPLE.role, company: EXAMPLE.company, jd: EXAMPLE.jd, resume: EXAMPLE.resume, result: normalize(EXAMPLE.result), example: true };
+    saveDraft(); updateCounts(); renderReport(); renderHistory();
+    setStatus("Example loaded. Press Compare to run it through Claude.");
+  };
+  $("#newBtn").onclick = () => {
+    jd.value = resume.value = role.value = company.value = "";
+    current = null; saveDraft(); updateCounts(); renderReport(); renderHistory(); setStatus(""); jd.focus();
+  };
+
+  activeTab = ["req", "rw", "iv"].includes(store.get("fc-tab")) ? store.get("fc-tab") : "req";
+  loadDraft(); updateCounts();
+  // Open in a working state: the example report, clearly labelled.
+  current = { id: null, role: EXAMPLE.role, company: EXAMPLE.company, result: normalize(EXAMPLE.result), example: true, jd: "", resume: "" };
+  renderReport();
+
+  use("sample").then((s) => {
+    sample = s;
+    if (!s) setStatus("Open Fit Check in claude.ai to run comparisons with Claude.");
+  });
+  initDb();
+})();
+</script>

@@ -167,6 +167,13 @@ details.q .why { font-size: 13px; color: var(--muted); }
 details.q ul { margin: 0; padding-left: 18px; }
 
 .empty-note { color: var(--muted); margin: 0; }
+.blank { border: 1.5px dashed var(--line); border-radius: var(--r); padding: 28px 22px; display: grid; gap: 14px; }
+.blank h2 { font-size: 18px; }
+.blank p { margin: 0; color: var(--muted); max-width: 60ch; }
+.blank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.blank-item { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.blank-item b { display: block; font-size: 14px; margin-bottom: 2px; }
+.blank-item span { font-size: 13px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } .ring circle { transition: none !important; } }
 </style>
 
@@ -209,11 +216,11 @@ details.q ul { margin: 0; padding-left: 18px; }
               <label class="label" for="resume">Resume</label>
               <span style="display:flex;gap:8px;align-items:center">
                 <span class="count" id="resumeCount">0 words</span>
-                <button class="btn small" id="uploadBtn" type="button">Upload PDF</button>
-                <input type="file" id="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+                <button class="btn small" id="uploadBtn" type="button">Upload file</button>
+                <input type="file" id="file" accept=".pdf,.txt,.md,.png,.jpg,.jpeg,application/pdf,text/plain,image/png,image/jpeg" hidden>
               </span>
             </div>
-            <textarea id="resume" placeholder="Paste your resume text, or upload or drop a PDF here."></textarea>
+            <textarea id="resume" placeholder="Paste your resume text, or upload or drop a PDF or image here."></textarea>
           </div>
         </div>
         <div class="meta">
@@ -247,36 +254,13 @@ details.q ul { margin: 0; padding-left: 18px; }
   const use = (name) => (window.claude && typeof window.claude.use === "function")
     ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
   const MAX_CHARS = 40000;
-  const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  const PDFJS = "vendor/pdfjs/"; // pdf.js 3.11.174, published alongside this page
 
-  // ---------- Example (fictional) ----------
+  // ---------- Example inputs (fictional, loaded only on request) ----------
   const EXAMPLE = {
-    role: "Product Analyst", company: "Harbor Health (example)",
+    role: "Product Analyst", company: "Harbor Health (fictional example)",
     jd: "Product Analyst — Harbor Health\n\nYou will partner with product managers to measure feature adoption and run experiments.\n\nRequirements:\n- 2+ years in product or data analytics\n- Advanced SQL; experience with dbt or similar\n- A/B test design and analysis\n- Dashboarding in Looker or Tableau\n- Clear written communication with non-technical stakeholders\n\nNice to have:\n- Python (pandas)\n- Healthcare or regulated-industry experience",
-    resume: "Priya Example\nData Analyst, Meridian Retail (2022–present)\n- Built weekly sales dashboards in Tableau used by 40 store managers\n- Wrote SQL pipelines to clean POS data, cutting report prep time by 60%\n- Analyzed a loyalty-program pilot and presented findings to leadership\n\nSkills: SQL, Tableau, Excel, basic Python\nEducation: B.Sc. Statistics",
-    result: {
-      score: 68,
-      summary: "Strong on SQL and dashboarding, with real stakeholder-facing work. The main gaps are formal A/B testing and any product (not sales) analytics framing. Reframing the loyalty pilot as an experiment would close part of that gap.",
-      requirements: [
-        { requirement: "2+ years in product or data analytics", category: "must", status: "matched", evidence: "Data Analyst, Meridian Retail (2022–present)" },
-        { requirement: "Advanced SQL", category: "must", status: "matched", evidence: "Wrote SQL pipelines to clean POS data, cutting report prep time by 60%" },
-        { requirement: "dbt or similar transformation tool", category: "must", status: "missing", evidence: "" },
-        { requirement: "A/B test design and analysis", category: "must", status: "partial", evidence: "Analyzed a loyalty-program pilot" },
-        { requirement: "Dashboarding in Looker or Tableau", category: "must", status: "matched", evidence: "Built weekly sales dashboards in Tableau used by 40 store managers" },
-        { requirement: "Communicating with non-technical stakeholders", category: "must", status: "matched", evidence: "presented findings to leadership" },
-        { requirement: "Python (pandas)", category: "nice", status: "partial", evidence: "basic Python" },
-        { requirement: "Healthcare or regulated-industry experience", category: "nice", status: "missing", evidence: "" }
-      ],
-      rewrites: [
-        { original: "Analyzed a loyalty-program pilot and presented findings to leadership", suggested: "Designed the measurement plan for a loyalty-program pilot (test vs. control stores) and presented a lift analysis that informed the national rollout decision", why: "Turns a generic analysis into experiment design, which is the JD's biggest partial match." },
-        { original: "Wrote SQL pipelines to clean POS data, cutting report prep time by 60%", suggested: "Built modular SQL transformation pipelines for POS data (staging → marts), cutting report prep time by 60%", why: "Signals dbt-style modeling even without the tool name." }
-      ],
-      keywordsToAdd: ["A/B testing", "experiment design", "feature adoption", "dbt", "product metrics"],
-      interview: [
-        { question: "Walk me through how you would design an A/B test for a new onboarding flow.", why_asked: "A/B testing is a must-have and only partially shown.", talking_points: ["Hypothesis and primary metric", "Sample size and test duration", "Guardrail metrics", "Tie back to the loyalty pilot"] },
-        { question: "Have you used dbt? How do you keep SQL transformations maintainable?", why_asked: "dbt is listed and missing from the resume.", talking_points: ["Layered staging and mart queries", "Testing and documentation habits", "Willingness to ramp quickly on dbt"] }
-      ]
-    }
+    resume: "Priya Example\nData Analyst, Meridian Retail (2022–present)\n- Built weekly sales dashboards in Tableau used by 40 store managers\n- Wrote SQL pipelines to clean POS data, cutting report prep time by 60%\n- Analyzed a loyalty-program pilot and presented findings to leadership\n\nSkills: SQL, Tableau, Excel, basic Python\nEducation: B.Sc. Statistics"
   };
 
   // ---------- State ----------
@@ -414,7 +398,21 @@ ${resumeText.slice(0, MAX_CHARS)}
   function renderReport() {
     const root = $("#report");
     root.textContent = "";
-    if (!current) return;
+    if (!current) {
+      const b = el("div", "blank");
+      b.append(el("h2", null, "Your fit report appears here"),
+        el("p", null, "Paste a job description and your resume above, then press Compare. Claude reads both and returns:"));
+      const g = el("div", "blank-grid");
+      [["Match score", "0–100 with a plain-language summary"],
+       ["Requirement map", "Each requirement marked matched, partial or missing, with quotes from your resume"],
+       ["Resume edits", "Rewrites of your bullets, plus keywords to add"],
+       ["Interview prep", "Likely questions about your gaps, with talking points"]].forEach(([t, d]) => {
+        const it = el("div", "blank-item"); it.append(el("b", null, t), el("span", null, d)); g.append(it);
+      });
+      b.append(g);
+      root.append(b);
+      return;
+    }
     const r = current.result;
 
     const head = el("div", "report-head");
@@ -622,17 +620,26 @@ ${resumeText.slice(0, MAX_CHARS)}
       document.head.appendChild(s);
     });
   }
+  const fail = (kind, cause) => { const e = new Error(kind); e.kind = kind; e.cause = cause; return e; };
   async function pdfjs() {
     if (!window.pdfjsLib) {
-      await loadScript(PDFJS + "pdf.min.js");
-      await loadScript(PDFJS + "pdf.worker.min.js"); // runs the parser on the main thread (no cross-origin Worker)
+      try {
+        await loadScript(PDFJS + "pdf.min.js");
+        await loadScript(PDFJS + "pdf.worker.min.js"); // parser runs on the main thread: no Worker needed
+      } catch (e) { throw fail("reader", e); }
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
     }
     return window.pdfjsLib;
   }
-  async function readPdf(file) {
+  async function openPdf(file) {
     const lib = await pdfjs();
-    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    try {
+      return await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    } catch (e) {
+      throw fail(e && e.name === "PasswordException" ? "password" : "corrupt", e);
+    }
+  }
+  async function pdfText(doc) {
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const tc = await (await doc.getPage(i)).getTextContent();
@@ -640,17 +647,70 @@ ${resumeText.slice(0, MAX_CHARS)}
     }
     return pages.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
   }
+  // Pages with no selectable text (designed or scanned resumes): render each page and let Claude read it.
+  async function pdfImages(doc, max) {
+    const blobs = [];
+    for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
+      const page = await doc.getPage(i);
+      const vp = page.getViewport({ scale: 2 });
+      const c = document.createElement("canvas");
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      const g = c.getContext("2d");
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      blobs.push(await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9)));
+    }
+    return blobs;
+  }
+  async function claudeRead(getImages) {
+    if (!sample) throw fail("noclaude");
+    const lim = await sample.limits().catch(() => null);
+    if (!lim || !lim.images) throw fail("noimages");
+    const images = await getImages(Math.min(lim.images.maxCount || 1, 5));
+    try {
+      const { text } = await sample(
+        "These images are the pages of a resume, in order. Transcribe all of its text exactly as written. " +
+        "Keep section headings and each bullet point on its own line. Reply with only the transcribed text, no commentary.",
+        { images, modelTier: "default" });
+      return text.trim();
+    } catch (e) { throw fail("claude", e); }
+  }
+  const FILE_ERRORS = {
+    reader: "The PDF reader didn't load. Check your connection and try again, or paste the text.",
+    password: "This PDF is password-protected. Remove the password, or paste the text instead.",
+    corrupt: "This file couldn't be opened as a PDF. Export it again, or paste the text instead.",
+    noclaude: "This PDF has no selectable text, and Claude isn't available here to read it. Paste the text instead.",
+    noimages: "This PDF has no selectable text, and image reading isn't available in this view. Paste the text instead.",
+    empty: "No text was found in that file. Paste the text instead."
+  };
   async function handleFile(file) {
     if (!file) return;
     setStatus("Reading " + file.name + "…", false, true);
     try {
       const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-      const text = isPdf ? await readPdf(file) : await file.text();
-      if (!text) throw new Error("empty");
+      const isImg = /^image\/(png|jpeg)$/.test(file.type) || /\.(png|jpe?g)$/i.test(file.name);
+      let text = "";
+      if (isPdf) {
+        const doc = await openPdf(file);
+        text = await pdfText(doc);
+        if (text.replace(/\s/g, "").length < 80) {
+          setStatus("This PDF stores its text as images. Claude is reading the pages…", false, true);
+          text = await claudeRead((max) => pdfImages(doc, max));
+        }
+      } else if (isImg) {
+        setStatus("Claude is reading the image…", false, true);
+        text = await claudeRead(async () => [file]);
+      } else {
+        text = (await file.text()).trim();
+      }
+      if (!text) throw fail("empty");
       resume.value = text; saveDraft(); updateCounts();
       setStatus("Loaded " + file.name + ". Check the text, then press Compare.");
-    } catch {
-      setStatus("Couldn't read text from that file. If it's a scanned PDF, paste the text instead.", true);
+    } catch (e) {
+      console.error("Fit Check file read failed:", e, e && e.cause);
+      const msg = e && e.kind === "claude" ? (ERRORS[e.cause && e.cause.code] || ERRORS.upstream_error)
+        : (FILE_ERRORS[e && e.kind] || "Couldn't read that file. Paste the text instead.");
+      setStatus(msg, true);
     }
   }
 
@@ -659,7 +719,7 @@ ${resumeText.slice(0, MAX_CHARS)}
     store.set("fc-draft", JSON.stringify({ jd: jd.value, resume: resume.value, role: role.value, company: company.value }));
   }
   function loadDraft() {
-    try { const d = JSON.parse(store.get("fc-draft") || "null"); if (d) { jd.value = d.jd || ""; resume.value = d.resume || ""; role.value = d.role || ""; company.value = d.company || ""; } } catch {}
+    try { const d = JSON.parse(store.get("fc-draft") || "null"); if (d && d.jd !== EXAMPLE.jd) { jd.value = d.jd || ""; resume.value = d.resume || ""; role.value = d.role || ""; company.value = d.company || ""; } } catch {}
   }
 
   // ---------- Wire up ----------
@@ -676,9 +736,9 @@ ${resumeText.slice(0, MAX_CHARS)}
   });
   $("#exampleBtn").onclick = () => {
     jd.value = EXAMPLE.jd; resume.value = EXAMPLE.resume; role.value = EXAMPLE.role; company.value = EXAMPLE.company;
-    current = { id: null, role: EXAMPLE.role, company: EXAMPLE.company, jd: EXAMPLE.jd, resume: EXAMPLE.resume, result: normalize(EXAMPLE.result), example: true };
+    current = null;
     saveDraft(); updateCounts(); renderReport(); renderHistory();
-    setStatus("Example loaded. Press Compare to run it through Claude.");
+    setStatus("Fictional example inputs loaded. Press Compare to see how the report works.");
   };
   $("#newBtn").onclick = () => {
     jd.value = resume.value = role.value = company.value = "";
@@ -687,8 +747,6 @@ ${resumeText.slice(0, MAX_CHARS)}
 
   activeTab = ["req", "rw", "iv"].includes(store.get("fc-tab")) ? store.get("fc-tab") : "req";
   loadDraft(); updateCounts();
-  // Open in a working state: the example report, clearly labelled.
-  current = { id: null, role: EXAMPLE.role, company: EXAMPLE.company, result: normalize(EXAMPLE.result), example: true, jd: "", resume: "" };
   renderReport();
 
   use("sample").then((s) => {

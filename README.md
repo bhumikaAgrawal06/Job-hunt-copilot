@@ -4,7 +4,9 @@
 
 Fit Check is a Claude-powered artifact. It is an app that runs inside claude.ai and uses Claude itself to compare a job description with a resume.
 
-- **Input:** paste a job description. For the resume, paste the text or upload a PDF (the text is pulled out in the browser with pdf.js).
+- **Input:** paste a job description. For the resume, paste the text, upload a PDF, or upload an image.
+  - A normal PDF's text is pulled out in the browser with pdf.js.
+  - When a PDF has no selectable text (designed or scanned resumes), its pages are rendered as images and Claude transcribes them. An uploaded image is transcribed the same way.
 - **Output:**
   - A match score (0–100) with a short summary.
   - A table of each requirement marked matched, partial or missing, quoting the resume as evidence.
@@ -23,4 +25,5 @@ Fit Check is a Claude-powered artifact. It is an app that runs inside claude.ai 
 ### Republishing
 
 The page is a plain HTML fragment. Publish it with Claude's Artifact tool and these capabilities:
-`{ "sample": {}, "db": {}, "user": {} }`.
+`{ "sample": { "images": true }, "db": {}, "user": {}, "desktop": {} }`.
+Also publish these files alongside the page: `vendor/pdfjs/pdf.min.js` and `vendor/pdfjs/pdf.worker.min.js` (pdf.js 3.11.174, Apache-2.0).
